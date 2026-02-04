@@ -1,0 +1,544 @@
+---
+title: 'Component C: Variable Codebook'
+author: "Study Code: UAE-UoB-2026"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    code_folding: hide
+  pdf_document:
+    toc: true
+    toc_depth: '3'
+subtitle: UAE Workforce Diabetes Risk & Digital Health Literacy Survey
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+# Load required packages
+library(tidyverse)
+library(kableExtra)
+```
+
+# Variable Codebook (UAE Workforce)
+
+This codebook documents all variables collected in the UAE Workforce Diabetes Risk & Digital Health Literacy Survey, including variable names, data types, coding schemes, and analytical purpose.
+
+**Total questionnaire items:** 24  
+**Derived/computed variables:** 4  
+
+---
+
+## .Rmd contains analysis-ready code for tidyverse / finalfit
+
+```{r}
+# Load required packages -----------------------------------------------
+library(tidyverse)
+library(finalfit)
+library(psych)
+```
+
+### 1. CODEBOOK: Every questionnaire item + engineered variables
+
+```{r}
+#Construct dataframe for codebook with tibble for readability
+codebook <- tribble(
+  ~section,                      ~variable,          ~is_question, ~type,                         ~coding,                                                                                   ~purpose,
+  # ---------------- Section 1: Eligibility & Demographics (8 items) ----------------
+  "Eligibility & Demographics",  "age_eligible",     TRUE,         "binary",                      "0 = Ineligible (<18 or not working in UAE); 1 = Eligible (≥18 and working in UAE)",     "Screening variable to enforce inclusion criteria and define analysis population.",
+  "Eligibility & Demographics",  "age",              TRUE,         "continuous (years)",          "Integer years (18–70+); 88 = Prefer not to answer",                                                                  "Primary demographic predictor and adjustment variable in all models.",
+  "Eligibility & Demographics",  "gender",           TRUE,         "categorical (binary)",        "0 = Male; 1 = Female; 88 = Prefer not to answer",                                                                    "Biological confounder for diabetes and digital health engagement.",
+  "Eligibility & Demographics",  "nationality",      TRUE,         "categorical (nominal)",       "1 = Emirati; 2 = Indian; 3 = Pakistani; 4 = Filipino; 5 = Egyptian; 6 = Other Arab; 7 = Western/Other Expat; 88 = Prefer not to answer", 
+                                                                                                  "UAE-specific stratifier for genetic, cultural, and lifestyle risk profiling.",
+  "Eligibility & Demographics",  "edu_level",        TRUE,         "ordinal",                     "1 = < High school; 2 = Diploma/Bachelor; 3 = Postgraduate; 88 = Prefer not to answer",                              "Proxy for socioeconomic status (SES) and baseline eHealth literacy.",
+  "Eligibility & Demographics",  "income_cat",       TRUE,         "ordinal",                     "1 = < 15,000 AED; 2 = 15,000–35,000 AED; 3 = > 35,000 AED; 88 = Prefer not to answer",                               "SES confounder; associated with healthcare access and digital tool adoption.",
+  "Eligibility & Demographics",  "work_type",        TRUE,         "categorical (nominal)",       "1 = Office-based; 2 = Field/Manual; 3 = Service/Retail; 4 = Remote/Hybrid; 5 = Other; 88 = Prefer not to answer",   "Occupational exposure to sedentary work and irregular shifts.",
+  "Eligibility & Demographics",  "employment_status",TRUE,         "categorical (nominal)",       "1 = Full-time; 2 = Part-time; 3 = Self-employed; 4 = Not currently employed; 88 = Prefer not to answer",           "Characterises labour market attachment and work-related stressors.",
+  
+  # ---------------- Section 2: FINDRISC Risk Factors (8 items) ----------------
+  "FINDRISC",                    "height_cm",        TRUE,         "continuous",                  "Height in centimetres (numeric); 88 = Prefer not to answer",                                                         "Raw anthropometric input to compute BMI (bmi_val).",
+  "FINDRISC",                    "weight_kg",        TRUE,         "continuous",                  "Weight in kilograms (numeric); 88 = Prefer not to answer",                                                           "Raw anthropometric input to compute BMI (bmi_val).",
+  "FINDRISC",                    "waist_circ",       TRUE,         "ordinal",                     "0 = Low; 1 = Medium; 2 = High (gender-specific cut-offs in cm); 88 = Prefer not to answer; 99 = Not sure",                         "Central adiposity marker used to derive FINDRISC waist score.",
+  "FINDRISC",                    "phys_act",         TRUE,         "binary",                      "0 = No (<30 min/day); 1 = Yes (≥30 min/day most days); 88 = Prefer not to answer",                                  "Physical activity behaviour; component of FINDRISC and independent predictor.",
+  "FINDRISC",                    "diet_veg",         TRUE,         "binary",                      "0 = No (fruit/veg less than daily); 1 = Yes (fruit/veg every day; includes dates/berries); 88 = Prefer not to answer", 
+                                                                                                  "Diet quality proxy; FINDRISC component adapted to UAE diet patterns.",
+  "FINDRISC",                    "bp_meds",          TRUE,         "binary",                      "0 = No; 1 = Yes (currently on antihypertensive medication); 88 = Prefer not to answer; 99 = Not sure",                             "Indicator of existing cardiometabolic disease; FINDRISC component.",
+  "FINDRISC",                    "hist_glucose",     TRUE,         "binary",                      "0 = No; 1 = Yes (impaired fasting glucose, gestational diabetes, or T2DM); 88 = Prefer not to answer; 99 = Not sure",             "Strongest clinical predictor for current diabetes risk.",
+  "FINDRISC",                    "fam_hist",         TRUE,         "ordinal",                     "0 = No; 1 = Yes (grandparent, aunt/uncle, cousin); 2 = Yes (parent, sibling, child); 88 = Prefer not to answer; 99 = Not sure",    "Genetic predisposition; mapped to standard FINDRISC family history scoring.",
+  
+  # ---------------- Section 3: eHEALS (5-item short form, validated) ----------------
+  "eHEALS",                      "eheals_1",         TRUE,         "ordinal (Likert 1–5)",        "1 = Strongly disagree … 5 = Strongly agree",                                              "Knowledge of where to find helpful health resources on the Internet.",
+  "eHEALS",                      "eheals_2",         TRUE,         "ordinal (Likert 1–5)",        "1 = Strongly disagree … 5 = Strongly agree",                                              "Ability to know where to find helpful health resources on the Internet.",
+  "eHEALS",                      "eheals_3",         TRUE,         "ordinal (Likert 1–5)",        "1 = Strongly disagree … 5 = Strongly agree",                                              "Ability to know how to find helpful health resources on the Internet.",
+  "eHEALS",                      "eheals_7",         TRUE,         "ordinal (Likert 1–5)",        "1 = Strongly disagree … 5 = Strongly agree",                                              "Ability to distinguish high- from low-quality online health resources.",
+  "eHEALS",                      "eheals_8",         TRUE,         "ordinal (Likert 1–5)",        "1 = Strongly disagree … 5 = Strongly agree",                                              "Confidence in using Internet health information for decision making.",
+  
+  # ---------------- Section 4: Mediators (questionnaire items) ----------------
+  "Mediators",                   "health_seeking",   TRUE,         "binary",                      "0 = No; 1 = Yes (used online health information/tools in past 6 months); 88 = Prefer not to answer",                "Mediator 1: behavioural pathway from eHEALS to diabetes risk.",
+  "Mediators",                   "self_efficacy",    TRUE,         "ordinal (Likert 1–5)",        "1 = Very low … 5 = Very high; 88 = Prefer not to answer",                                                            "Mediator 2: psychological pathway – confidence in managing own health.",
+  
+  # ---------------- Section 5: Impact (questionnaire item) ----------------
+  "Impact",                      "digi_conf",        TRUE,         "ordinal (Likert 1–5)",        "1 = Not at all ready … 5 = Fully ready; 88 = Prefer not to answer",                                                  "Outcome for impact analysis: readiness to use digital diabetes screening.",
+  
+  # ---------------- Engineered variables (not direct questionnaire items) ----------------
+  "Derived Scores",              "bmi_val",          FALSE,        "continuous",                  "kg/m² = weight_kg / (height_cm/100)^2",                                                   "Key clinical predictor; continuous BMI for regression modelling.",
+  "Derived Scores",              "eheals_total",     FALSE,        "continuous (sum score)",      "Sum of eheals_1, eheals_2, eheals_3, eheals_7, eheals_8 (range 5–25)",                                                   "Primary IV capturing overall digital health literacy (5-item short form).",
+  "Derived Scores",              "findrisc_total",   FALSE,        "continuous (0–26)",           "Sum of standard FINDRISC component scores (age, BMI, waist, phys_act, diet_veg, bp_meds, hist_glucose, fam_hist)", 
+                                                                                                  "FINDRISC diabetes risk score; basis for diabetes_risk_binary.",
+  "Derived Scores",              "diabetes_risk_binary", FALSE,    "binary",                      "0 = Low/moderate risk (FINDRISC < 12); 1 = High risk (FINDRISC ≥ 12)",                    "Primary DV for hierarchical logistic regression."
+)
+
+# Inspect codebook
+codebook
+```
+
+### 2. Label sets and factor levels for finalfit / tidyverse workflows
+
+```{r}
+# Variable labels (for tables, plots)
+variable_labels <- c(
+  age_eligible        = "Eligible (≥18 & working in UAE)",
+  age                 = "Age (years)",
+  gender              = "Gender",
+  nationality         = "Nationality group (UAE workforce)",
+  edu_level           = "Education level",
+  income_cat          = "Monthly household income (AED)",
+  work_type           = "Work type/sector",
+  employment_status   = "Employment status",
+  height_cm           = "Height (cm)",
+  weight_kg           = "Weight (kg)",
+  waist_circ          = "Waist circumference category",
+  phys_act            = "Physical activity ≥30 min/day",
+  diet_veg            = "Daily fruit/vegetable intake",
+  bp_meds             = "On blood pressure medication",
+  hist_glucose        = "History of raised blood glucose / diabetes",
+  fam_hist            = "Family history of diabetes",
+  eheals_1            = "eHEALS 1 (Knowledge)",
+  eheals_2            = "eHEALS 2 (Ability - where)",
+  eheals_3            = "eHEALS 3 (Ability - how)",
+  eheals_7            = "eHEALS 7 (Ability - distinguish)",
+  eheals_8            = "eHEALS 8 (Confidence)",
+  health_seeking      = "Online health-seeking (past 6 months)",
+  self_efficacy       = "Self-efficacy for diabetes self-care",
+  digi_conf           = "Readiness for digital diabetes screening",
+  bmi_val             = "Body Mass Index (kg/m²)",
+  eheals_total        = "eHEALS total score",
+  findrisc_total      = "FINDRISC total score",
+  diabetes_risk_binary= "High diabetes risk (FINDRISC ≥ 12)"
+)
+
+# Factor levels specification (nominal / ordinal variables)
+factor_levels <- list(
+  age_eligible      = c(`0` = "Ineligible", `1` = "Eligible"),
+  gender            = c(`0` = "Male", `1` = "Female", `88` = "Prefer not to answer"),
+  nationality       = c(
+    `1` = "Emirati",
+    `2` = "Indian",
+    `3` = "Pakistani",
+    `4` = "Filipino",
+    `5` = "Egyptian",
+    `6` = "Other Arab",
+    `7` = "Western/Other Expat",
+    `88` = "Prefer not to answer"
+  ),
+  edu_level         = c(
+    `1` = "< High school",
+    `2` = "Diploma/Bachelor",
+    `3` = "Postgraduate",
+    `88` = "Prefer not to answer"
+  ),
+  income_cat        = c(
+    `1` = "< 15,000 AED",
+    `2` = "15,000–35,000 AED",
+    `3` = "> 35,000 AED",
+    `88` = "Prefer not to answer"
+  ),
+  work_type         = c(
+    `1` = "Office-based",
+    `2` = "Field/Manual",
+    `3` = "Service/Retail",
+    `4` = "Remote/Hybrid",
+    `5` = "Other",
+    `88` = "Prefer not to answer"
+  ),
+  employment_status = c(
+    `1` = "Full-time",
+    `2` = "Part-time",
+    `3` = "Self-employed",
+    `4` = "Not currently employed",
+    `88` = "Prefer not to answer"
+  ),
+  waist_circ        = c(
+    `0` = "Low",
+    `1` = "Medium",
+    `2` = "High",
+    `88` = "Prefer not to answer",
+    `99` = "Not sure"
+  ),
+  phys_act          = c(`0` = "No (<30 min/day)", `1` = "Yes (≥30 min/day)", `88` = "Prefer not to answer"),
+  diet_veg          = c(`0` = "No (less than daily)", `1` = "Yes (daily)", `88` = "Prefer not to answer"),
+  bp_meds           = c(`0` = "No", `1` = "Yes", `88` = "Prefer not to answer", `99` = "Not sure"),
+  hist_glucose      = c(`0` = "No", `1` = "Yes", `88` = "Prefer not to answer", `99` = "Not sure"),
+  fam_hist          = c(
+    `0` = "No",
+    `1` = "Indirect relative",
+    `2` = "Immediate family",
+    `88` = "Prefer not to answer",
+    `99` = "Not sure"
+  ),
+  health_seeking    = c(`0` = "No", `1` = "Yes", `88` = "Prefer not to answer"),
+  self_efficacy     = c(
+    `1` = "Very low",
+    `2` = "Low",
+    `3` = "Moderate",
+    `4` = "High",
+    `5` = "Very high",
+    `88` = "Prefer not to answer"
+  ),
+  digi_conf         = c(
+    `1` = "Not at all ready",
+    `2` = "Slightly ready",
+    `3` = "Moderately ready",
+    `4` = "Very ready",
+    `5` = "Fully ready",
+    `88` = "Prefer not to answer"
+  ),
+  diabetes_risk_binary = c(`0` = "Low/moderate risk", `1` = "High risk")
+)
+```
+
+### 3. Data preparation function (derivations + factor casting)
+
+```{r}
+
+prepare_survey_data <- function(df_raw) {
+  
+  df <- df_raw %>%
+    # Cast integer-coded categorical variables
+    mutate(
+      # Ensure numeric where appropriate
+      age              = as.numeric(age),
+      height_cm        = as.numeric(height_cm),
+      weight_kg        = as.numeric(weight_kg),
+      
+      across(
+        c(
+          age_eligible, gender, nationality, edu_level, income_cat,
+          work_type, employment_status, waist_circ, phys_act,
+          diet_veg, bp_meds, hist_glucose, fam_hist,
+          health_seeking, self_efficacy, digi_conf,
+          eheals_1, eheals_2, eheals_3, eheals_7, eheals_8
+        ),
+        ~ as.integer(.x)
+      ),
+      
+      # Derived: BMI
+      bmi_val = weight_kg / ( (height_cm / 100)^2 ),
+      
+      # FINDRISC component scores (standard 0–26 scoring)
+      age_score = case_when(
+        age < 45               ~ 0L,
+        age >= 45 & age <= 54  ~ 2L,
+        age >= 55 & age <= 64  ~ 3L,
+        age > 64               ~ 4L,
+        TRUE                   ~ NA_integer_
+      ),
+      bmi_score = case_when(
+        bmi_val < 25           ~ 0L,
+        bmi_val >= 25 & bmi_val < 30 ~ 1L,
+        bmi_val >= 30          ~ 3L,
+        TRUE                   ~ NA_integer_
+      ),
+      waist_score = case_when(
+        waist_circ == 0L       ~ 0L,  # Low
+        waist_circ == 1L       ~ 3L,  # Medium
+        waist_circ == 2L       ~ 4L,  # High
+        TRUE                   ~ NA_integer_
+      ),
+      phys_score = case_when(
+        phys_act == 1L         ~ 0L,
+        phys_act == 0L         ~ 2L,
+        TRUE                   ~ NA_integer_
+      ),
+      diet_score = case_when(
+        diet_veg == 1L         ~ 0L,
+        diet_veg == 0L         ~ 1L,
+        TRUE                   ~ NA_integer_
+      ),
+      bp_score = case_when(
+        bp_meds == 1L          ~ 2L,
+        bp_meds == 0L          ~ 0L,
+        TRUE                   ~ NA_integer_
+      ),
+      glucose_score = case_when(
+        hist_glucose == 1L     ~ 5L,
+        hist_glucose == 0L     ~ 0L,
+        TRUE                   ~ NA_integer_
+      ),
+      fam_score = case_when(
+        fam_hist == 0L         ~ 0L,
+        fam_hist == 1L         ~ 3L,
+        fam_hist == 2L         ~ 5L,
+        TRUE                   ~ NA_integer_
+      ),
+      
+      findrisc_total = age_score + bmi_score + waist_score +
+        phys_score + diet_score + bp_score + glucose_score + fam_score,
+      
+      diabetes_risk_binary = if_else(
+        !is.na(findrisc_total) & findrisc_total >= 12,
+        1L, 0L, missing = NA_integer_
+      ),
+      
+      # eHEALS total score (5-item short form)
+      eheals_total = rowSums(across(c(eheals_1, eheals_2, eheals_3, eheals_7, eheals_8)), na.rm = FALSE)
+    ) %>%
+    
+    # Apply factor levels (ordered where appropriate)
+    mutate(
+      age_eligible      = factor(age_eligible,      levels = names(factor_levels$age_eligible),      labels = factor_levels$age_eligible),
+      gender            = factor(gender,            levels = names(factor_levels$gender),            labels = factor_levels$gender),
+      nationality       = factor(nationality,       levels = names(factor_levels$nationality),       labels = factor_levels$nationality),
+      edu_level         = factor(edu_level,         levels = names(factor_levels$edu_level),         labels = factor_levels$edu_level, ordered = TRUE),
+      income_cat        = factor(income_cat,        levels = names(factor_levels$income_cat),        labels = factor_levels$income_cat, ordered = TRUE),
+      work_type         = factor(work_type,         levels = names(factor_levels$work_type),         labels = factor_levels$work_type),
+      employment_status = factor(employment_status, levels = names(factor_levels$employment_status), labels = factor_levels$employment_status),
+      waist_circ        = factor(waist_circ,        levels = names(factor_levels$waist_circ),        labels = factor_levels$waist_circ, ordered = TRUE),
+      phys_act          = factor(phys_act,          levels = names(factor_levels$phys_act),          labels = factor_levels$phys_act),
+      diet_veg          = factor(diet_veg,          levels = names(factor_levels$diet_veg),          labels = factor_levels$diet_veg),
+      bp_meds           = factor(bp_meds,           levels = names(factor_levels$bp_meds),           labels = factor_levels$bp_meds),
+      hist_glucose      = factor(hist_glucose,      levels = names(factor_levels$hist_glucose),      labels = factor_levels$hist_glucose),
+      fam_hist          = factor(fam_hist,          levels = names(factor_levels$fam_hist),          labels = factor_levels$fam_hist, ordered = TRUE),
+      health_seeking    = factor(health_seeking,    levels = names(factor_levels$health_seeking),    labels = factor_levels$health_seeking),
+      self_efficacy     = factor(self_efficacy,     levels = names(factor_levels$self_efficacy),     labels = factor_levels$self_efficacy, ordered = TRUE),
+      digi_conf         = factor(digi_conf,         levels = names(factor_levels$digi_conf),         labels = factor_levels$digi_conf, ordered = TRUE),
+      diabetes_risk_binary = factor(
+        diabetes_risk_binary,
+        levels = names(factor_levels$diabetes_risk_binary),
+        labels = factor_levels$diabetes_risk_binary
+      )
+    )
+  
+  # Attach labels (finalfit-style)
+  df <- ff_label(df, variable_labels)
+  
+  return(df)
+}
+
+# Example (commented) usage:
+# survey_data_raw <- read_csv("your_file.csv")
+# survey_data     <- prepare_survey_data(survey_data_raw)
+
+```
+
+### 4. Reliability test for eHEALS (Cronbach's alpha)
+
+```{r}
+
+run_eheals_reliability <- function(df) {
+  df %>%
+    select(eheals_1, eheals_2, eheals_3, eheals_7, eheals_8) %>%
+    psych::alpha()
+}
+
+# Example (commented):
+# eheals_alpha <- run_eheals_reliability(survey_data)
+# print(eheals_alpha$total$raw_alpha)
+```
+
+### 5. Note on Advanced Analyses
+Hierarchical logistic regression and mediation analyses go beyond Component C requirements (which focuses on variable codebook creation).
+This codebook focuses on: Variable definitions and coding schemes, Data preparation and factor level assignment, Basic reliability testing (Cronbach's alpha for eHEALS).
+
+## Section 1: Eligibility & Demographics {.tabset}
+
+```{r demographics-table}
+codebook %>%
+  filter(section == "Eligibility & Demographics") %>%
+  select(
+    `Variable Name` = variable,
+    `Data Type` = type,
+    `Required?` = is_question,
+    `Coding Scheme` = coding,
+    `Analytical Purpose` = purpose
+  ) %>%
+  mutate(`Required?` = ifelse(`Required?`, "true", "false")) %>%
+  kbl(escape = FALSE) %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = TRUE,
+    font_size = 11
+  ) %>%
+  row_spec(0, bold = TRUE, background = "#4472C4", color = "white") %>%
+  column_spec(1, bold = TRUE, width = "12%") %>%
+  column_spec(2, width = "12%") %>%
+  column_spec(3, width = "8%") %>%
+  column_spec(4, width = "35%") %>%
+  column_spec(5, width = "33%")
+```
+
+---
+
+## Section 2: FINDRISC Risk Factors
+
+```{r findrisc-table}
+codebook %>%
+  filter(section == "FINDRISC") %>%
+  select(
+    `Variable Name` = variable,
+    `Data Type` = type,
+    `Required?` = is_question,
+    `Coding Scheme` = coding,
+    `Analytical Purpose` = purpose
+  ) %>%
+  mutate(`Required?` = ifelse(`Required?`, "true", "false")) %>%
+  kbl(escape = FALSE) %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = TRUE,
+    font_size = 11
+  ) %>%
+  row_spec(0, bold = TRUE, background = "#4472C4", color = "white") %>%
+  column_spec(1, bold = TRUE, width = "12%") %>%
+  column_spec(2, width = "12%") %>%
+  column_spec(3, width = "8%") %>%
+  column_spec(4, width = "35%") %>%
+  column_spec(5, width = "33%")
+```
+
+---
+
+## Section 3: eHEALS (5-item Short Form)
+
+```{r eheals-table}
+codebook %>%
+  filter(section == "eHEALS") %>%
+  select(
+    `Variable Name` = variable,
+    `Data Type` = type,
+    `Required?` = is_question,
+    `Coding Scheme` = coding,
+    `Analytical Purpose` = purpose
+  ) %>%
+  mutate(`Required?` = ifelse(`Required?`, "true", "false")) %>%
+  kbl(escape = FALSE) %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = TRUE,
+    font_size = 11
+  ) %>%
+  row_spec(0, bold = TRUE, background = "#4472C4", color = "white") %>%
+  column_spec(1, bold = TRUE, width = "12%") %>%
+  column_spec(2, width = "12%") %>%
+  column_spec(3, width = "8%") %>%
+  column_spec(4, width = "35%") %>%
+  column_spec(5, width = "33%")
+```
+
+---
+
+## Section 4: Mediators
+
+```{r mediators-table}
+codebook %>%
+  filter(section == "Mediators") %>%
+  select(
+    `Variable Name` = variable,
+    `Data Type` = type,
+    `Required?` = is_question,
+    `Coding Scheme` = coding,
+    `Analytical Purpose` = purpose
+  ) %>%
+  mutate(`Required?` = ifelse(`Required?`, "true", "false")) %>%
+  kbl(escape = FALSE) %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = TRUE,
+    font_size = 11
+  ) %>%
+  row_spec(0, bold = TRUE, background = "#4472C4", color = "white") %>%
+  column_spec(1, bold = TRUE, width = "12%") %>%
+  column_spec(2, width = "12%") %>%
+  column_spec(3, width = "8%") %>%
+  column_spec(4, width = "35%") %>%
+  column_spec(5, width = "33%")
+```
+
+---
+
+## Section 5: Impact
+
+```{r impact-table}
+codebook %>%
+  filter(section == "Impact") %>%
+  select(
+    `Variable Name` = variable,
+    `Data Type` = type,
+    `Required?` = is_question,
+    `Coding Scheme` = coding,
+    `Analytical Purpose` = purpose
+  ) %>%
+  mutate(`Required?` = ifelse(`Required?`, "true", "false")) %>%
+  kbl(escape = FALSE) %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = TRUE,
+    font_size = 11
+  ) %>%
+  row_spec(0, bold = TRUE, background = "#4472C4", color = "white") %>%
+  column_spec(1, bold = TRUE, width = "12%") %>%
+  column_spec(2, width = "12%") %>%
+  column_spec(3, width = "8%") %>%
+  column_spec(4, width = "35%") %>%
+  column_spec(5, width = "33%")
+```
+
+---
+
+## Section 6: Derived Variables
+
+```{r derived-table}
+codebook %>%
+  filter(section == "Derived Scores") %>%
+  select(
+    `Variable Name` = variable,
+    `Data Type` = type,
+    `Required?` = is_question,
+    `Derivation Formula` = coding,
+    `Analytical Purpose` = purpose
+  ) %>%
+  mutate(`Required?` = "false (computed)") %>%
+  kbl(escape = FALSE) %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = TRUE,
+    font_size = 11
+  ) %>%
+  row_spec(0, bold = TRUE, background = "#2E7D32", color = "white") %>%
+  column_spec(1, bold = TRUE, width = "15%") %>%
+  column_spec(2, width = "12%") %>%
+  column_spec(3, width = "12%") %>%
+  column_spec(4, width = "30%") %>%
+  column_spec(5, width = "31%")
+```
+
+---
+
+# Summary Statistics
+
+```{r summary-stats}
+tibble(
+  Section = c("Eligibility & Demographics", "FINDRISC", "eHEALS", "Mediators", "Impact", "Derived Scores"),
+  `Item Count` = c(8, 8, 5, 2, 1, 4),
+  `Type` = c("Questionnaire", "Questionnaire", "Questionnaire", "Questionnaire", "Questionnaire", "Computed")
+) %>%
+  kbl() %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE) %>%
+  row_spec(0, bold = TRUE, background = "#4472C4", color = "white") %>%
+  row_spec(6, italic = TRUE, background = "#E8F5E9")
+```
+
+**Total questionnaire items:** `r sum(codebook$is_question)`
+**Total variables (including derived):** `r nrow(codebook)`
