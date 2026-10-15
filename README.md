@@ -101,16 +101,13 @@ Power analysis for logistic regression:
 
 ---
 
-## Research Design Capabilities Demonstrated
+## Design choices
 
-This protocol demonstrates competency in:
-
-✅ **Instrument selection:** Identification and adaptation of validated scales (FINDRISC, eHEALS)  
-✅ **Cultural adaptation:** Modification of international instruments for UAE context  
-✅ **Variable specification:** Comprehensive codebook with data types, coding schemes, analytical purposes  
-✅ **Statistical planning:** Pre-specification of analytical approach including confound control  
-✅ **Power analysis:** Sample size justification based on effect size assumptions  
-✅ **Research ethics:** Consideration of consent procedures and data protection (GDPR compliance)
+- **Instruments:** validated scales (FINDRISC, eHEALS), adapted for the UAE context
+- **Codebook:** data types, coding schemes and the analytical purpose of each variable
+- **Analysis plan:** pre-specified, including control for confounders
+- **Power analysis:** sample size justified from effect-size assumptions
+- **Ethics:** consent procedures and data protection (GDPR)
 
 ---
 
